@@ -1,11 +1,14 @@
 package application
 
 import (
+	"fmt"
+	stdhttp "net/http"
 	"pilot/internal/infrastructure/http"
 	"pilot/internal/infrastructure/linux"
+	"pilot/internal/shared"
 )
 
-func ResolveDependencies() (*linux.Mouse, *linux.Keyboard, *http.Handler, error) {
+func ResolveDependencies() (*linux.Mouse, *linux.Keyboard, *stdhttp.Server, error) {
 	mouse, err := linux.NewMouse("pilot-mouse")
 	if err != nil {
 		return nil, nil, nil, err
@@ -23,5 +26,10 @@ func ResolveDependencies() (*linux.Mouse, *linux.Keyboard, *http.Handler, error)
 	}
 	resourceController := http.NewResourceController()
 	httpHandler := http.NewHandler(webSocketController, mainController, resourceController)
-	return mouse, keyboard, httpHandler, nil
+	httpPort := shared.GetStringEnvVarOr("PORT", "8080")
+	httpServer := &stdhttp.Server{
+		Addr:    fmt.Sprintf(":%s", httpPort),
+		Handler: httpHandler,
+	}
+	return mouse, keyboard, httpServer, nil
 }

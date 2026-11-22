@@ -15,24 +15,19 @@ import (
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	fmt.Println("Starting HTTP server...")
-	var httpServer *http.Server
-	mouse, keyboard, httpHandler, err := application.ResolveDependencies()
+	mouse, keyboard, httpServer, err := application.ResolveDependencies()
 	if err != nil {
 		println(err.Error())
 	} else {
-		httpServer = &http.Server{
-			Addr:    ":8080",
-			Handler: httpHandler,
-		}
+		fmt.Println("Starting HTTP server...")
 		go func() {
 			err = httpServer.ListenAndServe()
 			if err != nil {
 				println(err.Error())
 			}
 		}()
+		fmt.Println(fmt.Sprintf("HTTP server started at %s", httpServer.Addr))
 	}
-	fmt.Println("HTTP server started")
 	<-ctx.Done()
 	shutdown(httpServer, mouse, keyboard)
 }
