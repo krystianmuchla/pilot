@@ -38,8 +38,6 @@
 <script>
     /** @type {WebSocket | undefined} */
     let webSocket
-    let connecting = false
-    let reconnection = true
     const pad = document.getElementById('pad')
     const indicator = document.getElementById('indicator')
     const scroll = document.getElementById('scroll')
@@ -68,7 +66,7 @@
     pad.addEventListener(
         'touchstart',
         event => {
-            if (connecting || isConnected())
+            if (isConnecting() || isConnected())
                 event.preventDefault()
         },
         {passive: false},
@@ -365,39 +363,33 @@
     /**
      * @returns {boolean}
      */
+    function isConnecting() {
+        return webSocket?.readyState === WebSocket.CONNECTING
+    }
+
+    /**
+     * @returns {boolean}
+     */
     function isConnected() {
         return webSocket?.readyState === WebSocket.OPEN
     }
 
-    /**
-     * @param {boolean} forced
-     */
-    function connect(forced = false) {
-        if ((connecting || isConnected()) || (!reconnection && !forced))
+    function connect() {
+        if (isConnecting() || isConnected())
             return
-        connecting = true
-        reconnection = false
         indicator.style.backgroundColor = 'orange'
         webSocket = new WebSocket('/')
         webSocket.onopen = () => {
-            connecting = false
-            reconnection = true
             indicator.style.backgroundColor = 'green'
         }
         webSocket.onclose = () => {
-            if (connecting)
-                connecting = false
             indicator.style.backgroundColor = 'red'
-            connect()
-        }
-        webSocket.onerror = () => {
-            webSocket.close()
         }
     }
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible')
-            connect(true)
+            connect()
     })
     connect()
 </script>
